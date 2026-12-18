@@ -43,10 +43,18 @@ jobs:
             echo "Applying fixes from overrides.b64"
             file overrides.b64
             tar xzf overrides.b64 -C AppSource --strip-components=1
-            grep -n "for (const r of l.rules)" AppSource/store/useAppStore.ts
-            grep -n "contentRuleListsJson" AppSource/lib/bundle.ts
-            grep -n "MAX_HOSTS = 120000" AppSource/lib/adblock.ts
           fi
+          if [ -d fixes ]; then
+            echo "Applying fixes from fixes/"
+            cp -R fixes/. AppSource/
+          fi
+          grep -n "for (const r of l.rules)" AppSource/store/useAppStore.ts
+          grep -n "contentRuleListsJson" AppSource/lib/bundle.ts
+          grep -n "MAX_HOSTS = 120000" AppSource/lib/adblock.ts
+          grep -n "FETCH_TIMEOUT_MS" AppSource/lib/filter-fetch.ts
+          grep -n "Userscript file missing" AppSource/lib/bundle.ts
+          grep -n "shareLog" AppSource/lib/logger.ts
+          grep -n "installLogger" AppSource/app/_layout.tsx
 
       - uses: actions/setup-node@v4
         with:
@@ -71,6 +79,10 @@ jobs:
             j.expo.ios.bundleIdentifier = "com.webrap.app";
             console.log("Set bundle id to " + j.expo.ios.bundleIdentifier);
           }
+          j.expo.ios.infoPlist = j.expo.ios.infoPlist || {};
+          j.expo.ios.infoPlist.UIFileSharingEnabled = true;
+          j.expo.ios.infoPlist.LSSupportsOpeningDocumentsInPlace = true;
+          console.log("Enabled Files app folder: WebRap on My iPhone");
           fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
           '
 
@@ -80,6 +92,14 @@ jobs:
           CI: "1"
           EXPO_NO_TELEMETRY: "1"
         run: bunx expo prebuild --platform ios --clean
+
+      - name: Check Files app folder keys
+        working-directory: AppSource
+        run: |
+          INFO=$(ls ios/*/Info.plist | head -n 1)
+          echo "Info.plist: $INFO"
+          /usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$INFO"
+          /usr/libexec/PlistBuddy -c "Print :LSSupportsOpeningDocumentsInPlace" "$INFO"
 
       - name: Build unsigned app
         working-directory: AppSource
