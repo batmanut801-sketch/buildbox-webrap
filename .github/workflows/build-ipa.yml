@@ -37,6 +37,16 @@ jobs:
           echo "Project files:"
           ls -la AppSource
 
+      - name: Apply app fixes
+        run: |
+          if [ -f overrides.b64 ]; then
+            echo "Applying fixes from overrides.b64"
+            cat overrides.b64 | openssl base64 -d -A | tar xzf - -C AppSource --strip-components=1
+            grep -n "for (const r of l.rules)" AppSource/store/useAppStore.ts
+            grep -n "contentRuleListsJson" AppSource/lib/bundle.ts
+            grep -n "MAX_HOSTS = 120000" AppSource/lib/adblock.ts
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
