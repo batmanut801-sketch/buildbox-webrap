@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Modal, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Empty, ErrorBanner, Field, Loading, ScreenTitle } from '@/components/ui';
-import { colors, Fonts } from '@/constants/theme';
+import { colors, Fonts, toneFor } from '@/constants/theme';
 import { parseRules } from '@/lib/adblock';
 import { AUTO_REFRESH_MS, fetchFilterList } from '@/lib/filter-fetch';
 import { saveFilterListFile } from '@/lib/filter-files';
@@ -159,7 +159,7 @@ export default function FiltersScreen() {
       <FlatList
         data={lists}
         keyExtractor={(l) => l.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: 110 }]}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             {adding ? (
@@ -186,7 +186,7 @@ export default function FiltersScreen() {
         }
         ListEmptyComponent={<Empty title="No filter lists" body="Subscribe to a public list URL such as EasyList, or import a rules file." />}
         renderItem={({ item: l }) => (
-          <Card style={styles.card}>
+          <Card style={styles.card} tone={toneFor(l.name)}>
             <View style={styles.head}>
               <Text style={styles.name} numberOfLines={1}>{l.name}</Text>
               <Switch testID={`toggle-${l.name}`} value={l.enabled} onValueChange={() => toggle(l.id)} trackColor={{ true: colors.accent, false: colors.border }} />
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   err: { color: colors.danger, fontFamily: Fonts.medium, fontSize: 13 },
   notice: { color: colors.textSecondary, fontFamily: Fonts.medium, fontSize: 13 },
   row: { flexDirection: 'row', gap: 12, marginTop: 6, alignItems: 'center' },
-  refresh: { flex: 1, backgroundColor: colors.accentSoft },
+  refresh: { flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
   logWrap: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
   logTitle: { color: colors.text, fontFamily: Fonts.bold, fontSize: 22 },
   logPath: { color: colors.textSecondary, fontFamily: Fonts.regular, fontSize: 11 },
