@@ -100,6 +100,8 @@ export default function WrappersScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.w.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.list, { paddingBottom: 110 }]}
         ListEmptyComponent={
           wrappers.length === 0 ? (
@@ -169,7 +171,7 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontFamily: Fonts.bold, fontSize: 18, flexShrink: 1 },
   url: { color: colors.textSecondary, fontFamily: Fonts.regular, fontSize: 14 },
   pills: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 2 },
-  match: { color: colors.accentSky, fontFamily: Fonts.medium, fontSize: 12 },
+  match: { color: colors.accent, fontFamily: Fonts.medium, fontSize: 12 },
   actions: { flexDirection: 'row', alignItems: 'center' },
   action: { flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   actionText: { color: colors.text, fontFamily: Fonts.medium, fontSize: 15 },

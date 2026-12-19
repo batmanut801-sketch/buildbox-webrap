@@ -159,6 +159,8 @@ export default function FiltersScreen() {
       <FlatList
         data={lists}
         keyExtractor={(l) => l.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.list, { paddingBottom: 110 }]}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
