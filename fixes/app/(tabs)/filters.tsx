@@ -7,7 +7,7 @@ import { parseRules } from '@/lib/adblock';
 import { AUTO_REFRESH_MS, fetchFilterList } from '@/lib/filter-fetch';
 import { saveFilterListFile } from '@/lib/filter-files';
 import { pickFile } from '@/lib/files';
-import { log, logPath, readLog, shareLog } from '@/lib/logger';
+import { log, logPath, logsEnabled, readLog, setLogsEnabled, shareLog } from '@/lib/logger';
 import { validateUrl } from '@/lib/profile';
 import { useStorageStatus } from '@/store/storage';
 import { retryLoading, useAppStore } from '@/store/useAppStore';
@@ -33,6 +33,7 @@ export default function FiltersScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [logText, setLogText] = useState('');
+  const [logsOn, setLogsOn] = useState(logsEnabled());
   const autoDone = useRef(false);
 
   const refresh = useCallback(
@@ -115,6 +116,12 @@ export default function FiltersScreen() {
     void loadLog();
   }, [loadLog]);
 
+  const onToggleLogs = useCallback(async (on: boolean) => {
+    setLogsOn(on);
+    await setLogsEnabled(on);
+    setNotice(on ? 'Logs are on. WebRap writes webrap-log.txt in the app folder.' : 'Logs are off. WebRap does not write a log file.');
+  }, []);
+
   const onShareLog = useCallback(async () => {
     try {
       await shareLog();
@@ -171,6 +178,10 @@ export default function FiltersScreen() {
               <Button testID="view-log" label="View Log" variant="secondary" icon="document-text-outline" onPress={onOpenLog} />
               <Button testID="share-log" label="Share Log" variant="secondary" onPress={onShareLog} />
             </View>
+            <View style={styles.row}>
+              <Text style={styles.meta}>Save log file</Text>
+              <Switch testID="log-toggle" value={logsOn} onValueChange={(v) => void onToggleLogs(v)} trackColor={{ true: colors.accent, false: colors.border }} />
+            </View>
           </View>
         }
         ListEmptyComponent={<Empty title="No filter lists" body="Subscribe to a public list URL such as EasyList, or import a rules file." />}
@@ -197,6 +208,10 @@ export default function FiltersScreen() {
         <View style={[styles.logWrap, { paddingTop: insets.top + 12 }]}>
           <Text style={styles.logTitle}>WebRap Log</Text>
           <Text style={styles.logPath} numberOfLines={2}>{logPath() ?? 'No log file path'}</Text>
+          <View style={styles.row}>
+            <Text style={styles.meta}>Save log file</Text>
+            <Switch testID="log-toggle-modal" value={logsOn} onValueChange={(v) => { void onToggleLogs(v); setTimeout(() => void loadLog(), 300); }} trackColor={{ true: colors.accent, false: colors.border }} />
+          </View>
           <ScrollView style={styles.logScroll} contentContainerStyle={styles.logContent}>
             <Text style={styles.logText} selectable testID="log-text">{logText || 'Loading...'}</Text>
           </ScrollView>
