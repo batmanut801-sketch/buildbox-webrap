@@ -54,6 +54,9 @@ jobs:
           grep -n "FETCH_TIMEOUT_MS" AppSource/lib/filter-fetch.ts
           grep -n "Userscript file missing" AppSource/lib/bundle.ts
           grep -n "shareLog" AppSource/lib/logger.ts
+          grep -n "ensureLogFile" AppSource/lib/logger.ts
+          grep -n "ensureLogFile" AppSource/app/_layout.tsx
+          grep -n "saveFilterListFile" AppSource/lib/filter-files.ts
           grep -n "installLogger" AppSource/app/_layout.tsx
 
       - uses: actions/setup-node@v4
@@ -82,6 +85,11 @@ jobs:
           j.expo.ios.infoPlist = j.expo.ios.infoPlist || {};
           j.expo.ios.infoPlist.UIFileSharingEnabled = true;
           j.expo.ios.infoPlist.LSSupportsOpeningDocumentsInPlace = true;
+          j.expo.plugins = Array.isArray(j.expo.plugins) ? j.expo.plugins : [];
+          const hasFsPlugin = j.expo.plugins.some((p) => (Array.isArray(p) ? p[0] : p) === "expo-file-system");
+          if (!hasFsPlugin) {
+            j.expo.plugins.push(["expo-file-system", { supportsOpeningDocumentsInPlace: true, enableFileSharing: true }]);
+          }
           console.log("Enabled Files app folder: WebRap on My iPhone");
           fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
           '
