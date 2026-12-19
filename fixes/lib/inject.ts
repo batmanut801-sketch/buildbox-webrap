@@ -36,7 +36,7 @@ export function buildBlockerScript(rules: string[], removed: string[] = []): str
       new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(sweep); }); }).observe(document, {childList:true, subtree:true});
     }
     var valid = function(s){ try { document.createDocumentFragment().querySelector(s); return true; } catch(e){ return false; } };
-    var rm = D.rm.filter(valid).filter(function(s){ return !/^\\\\s*(html|body|:root)\\\\s*$/i.test(s); });
+    var rm = D.rm.filter(valid).filter(function(s){ return !/^\\s*(html|body|:root)\\s*$/i.test(s); });
     if (rm.length) {
       var rmSel = rm.join(',');
       var sweepRm = function(){ try { var n = document.querySelectorAll(rmSel); n.forEach(function(e){ if (e.parentNode) e.parentNode.removeChild(e); }); if (n.length) { count += n.length; report(); } } catch(e){} };
@@ -44,11 +44,11 @@ export function buildBlockerScript(rules: string[], removed: string[] = []): str
       var t; new MutationObserver(function(){ clearTimeout(t); t = setTimeout(sweepRm, 50); }).observe(document, {childList:true, subtree:true});
       window.addEventListener('load', sweepRm);
     }
-    var css = D.css.concat(rm).filter(valid).filter(function(s){ return !/^\\\\s*(html|body|:root)\\\\s*$/i.test(s); });
+    var css = D.css.concat(rm).filter(valid).filter(function(s){ return !/^\\s*(html|body|:root)\\s*$/i.test(s); });
     if (css.length) {
       var st = document.createElement('style');
       st.setAttribute('data-webrap', '1');
-      var rule = css.map(function(s){ return s + ' { display: none !important; }'; }).join('\\\\n');
+      var rule = css.map(function(s){ return s + ' { display: none !important; }'; }).join('\\n');
       st.textContent = rule;
       var attach = function(){ if (!st.isConnected) (document.head || document.documentElement).appendChild(st); };
       attach();
