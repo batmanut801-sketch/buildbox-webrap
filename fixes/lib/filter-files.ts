@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
+import { normalizeList } from '@/lib/adblock';
 import { log } from '@/lib/logger';
 
 /** Turns a list name into a safe .txt file name in the app's Documents folder. */
@@ -48,6 +49,17 @@ export async function readFilterListFile(name: string): Promise<string | null> {
     log('filter', 'read list file failed', e);
     return null;
   }
+}
+
+/**
+ * Reads a list .txt file from the app folder and returns its rules, or null if
+ * the file is not there. The file is the saved copy of the list; WebRap loads
+ * its rules from it on start.
+ */
+export async function readFilterListRules(name: string): Promise<string[] | null> {
+  const text = await readFilterListFile(name);
+  if (text === null) return null;
+  return normalizeList(text);
 }
 
 export function filterListFilePath(name: string): string | null {
