@@ -5,6 +5,7 @@ import { Button, Card, Empty, ErrorBanner, Field, Loading, ScreenTitle } from '@
 import { colors, Fonts } from '@/constants/theme';
 import { parseRules } from '@/lib/adblock';
 import { AUTO_REFRESH_MS, fetchFilterList } from '@/lib/filter-fetch';
+import { saveFilterListFile } from '@/lib/filter-files';
 import { pickFile } from '@/lib/files';
 import { log, logPath, readLog, shareLog } from '@/lib/logger';
 import { validateUrl } from '@/lib/profile';
@@ -70,7 +71,7 @@ export default function FiltersScreen() {
     setFormError({});
     setSubmitting(true);
     try {
-      const out = await fetchFilterList({ url: url.trim(), etag: null, lastModified: null, checkedAt: null }, true);
+      const out = await fetchFilterList({ name: name.trim(), url: url.trim(), etag: null, lastModified: null, checkedAt: null }, true);
       if (out.kind === 'error') return setFormError({ form: out.message });
       if (out.kind !== 'updated') return setFormError({ form: 'The list could not be read.' });
       addFilterList({ name: name.trim(), url: url.trim(), rules: out.rules });
@@ -91,7 +92,9 @@ export default function FiltersScreen() {
       const f = await pickFile(['text/plain', 'text/*']);
       if (!f) return;
       const rules = parseRules(f.text);
-      addFilterList({ name: f.name.replace(/\.txt$/i, ''), url: null, rules });
+      const listName = f.name.replace(/\.txt$/i, '');
+      saveFilterListFile(listName, f.text);
+      addFilterList({ name: listName, url: null, rules });
       setNotice(rules.length ? `Imported ${rules.length} rules from ${f.name}.` : `${f.name} has no rules (empty or comments only).`);
     } catch (e) {
       console.error('Import list failed', e);
