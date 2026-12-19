@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FontMap } from '@/constants/Typography';
 import { colors } from '@/constants/theme';
 import { ensureExampleFile, ensureLogFile, installLogger, log, startLogging } from '@/lib/logger';
+import { loadFilterListsFromFiles } from '@/store/useAppStore';
 
 SplashScreen.preventAutoHideAsync();
 installLogger();
@@ -21,6 +22,7 @@ export default function RootLayout() {
         ensureExampleFile();
         const path = ensureLogFile();
         log('app', 'files folder', path ?? 'not available');
+        void loadFilterListsFromFiles();
       });
     }, 500);
     return () => clearTimeout(id);
