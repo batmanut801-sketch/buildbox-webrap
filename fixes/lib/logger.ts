@@ -74,7 +74,28 @@ export function installLogger(): void {
       appendLine(line);
     };
   }
+  ensureLogFile();
   log('app', 'started', `platform=${Platform.OS}`, `version=${String(Platform.Version)}`, `log=${logPath() ?? 'none'}`);
+}
+
+/** Creates the log file if it is missing, so the app folder shows in the Files app. */
+export function ensureLogFile(): string | null {
+  const f = logFile();
+  if (!f) {
+    fileError = 'log file is not available';
+    return null;
+  }
+  try {
+    if (!f.exists) f.create({ intermediates: true });
+    if (f.size === 0) {
+      f.write(`[${new Date().toISOString()}] [app] WebRap files folder is ready\n`);
+    }
+    fileError = null;
+    return f.uri;
+  } catch (e) {
+    fileError = e instanceof Error ? e.message : String(e);
+    return null;
+  }
 }
 
 /** Path of the log file, or null when not available (web). */

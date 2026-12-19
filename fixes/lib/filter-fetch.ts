@@ -1,4 +1,5 @@
 import { normalizeList } from '@/lib/adblock';
+import { saveFilterListFile } from '@/lib/filter-files';
 import { log } from '@/lib/logger';
 import type { FilterList } from '@/store/types';
 
@@ -60,7 +61,7 @@ function downloadText(url: string, timeoutMs: number): Promise<string> {
 }
 
 export async function fetchFilterList(
-  list: Pick<FilterList, 'url' | 'etag' | 'lastModified' | 'checkedAt'>,
+  list: Pick<FilterList, 'name' | 'url' | 'etag' | 'lastModified' | 'checkedAt'>,
   manual: boolean,
   now = Date.now(),
 ): Promise<FetchOutcome> {
@@ -73,6 +74,7 @@ export async function fetchFilterList(
   }
   try {
     const text = await downloadText(list.url, FETCH_TIMEOUT_MS);
+    saveFilterListFile(list.name || 'filter-list', text);
     const rules = normalizeList(text);
     log('fetch', 'done', `rules=${rules.length}`, `chars=${text.length}`);
     return { kind: 'updated', rules, etag: null, lastModified: null, at };
