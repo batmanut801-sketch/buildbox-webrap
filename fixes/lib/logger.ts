@@ -1,12 +1,25 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 /** Name of the log file in the app's Documents folder (visible in the Files app). */
 export const LOG_FILE_NAME = 'webrap-log.txt';
+/** Name of the example file in the app's Documents folder. It makes the folder show in the Files app. */
+export const EXAMPLE_FILE_NAME = 'example.txt';
+const LOG_SETTING_KEY = 'webrap.logsEnabled';
+const EXAMPLE_TEXT = [
+  'WebRap example file',
+  '',
+  'WebRap made this file so the WebRap folder shows in the Files app.',
+  'WebRap saves your filter lists here as .txt files, such as easylist.txt.',
+  'You can delete this file if you want.',
+  '',
+].join('\n');
 const MAX_BYTES = 400000;
 const MAX_MEMORY_LINES = 600;
 let installed = false;
+let logsOn = true;
 const memory: string[] = [];
 let fileError: string | null = null;
 
@@ -14,6 +27,15 @@ function logFile(): File | null {
   if (Platform.OS === 'web') return null;
   try {
     return new File(Paths.document, LOG_FILE_NAME);
+  } catch {
+    return null;
+  }
+}
+
+function exampleFile(): File | null {
+  if (Platform.OS === 'web') return null;
+  try {
+    return new File(Paths.document, EXAMPLE_FILE_NAME);
   } catch {
     return null;
   }
@@ -35,6 +57,7 @@ function remember(line: string): void {
 }
 
 function appendLine(line: string): void {
+  if (!logsOn) return;
   remember(line);
   const f = logFile();
   if (!f) {
@@ -60,6 +83,31 @@ export function log(tag: string, ...parts: unknown[]): void {
   appendLine(line);
 }
 
+/** True when the user has logs on. */
+export function logsEnabled(): boolean {
+  return logsOn;
+}
+
+/** Reads the saved log on/off setting. Call at app start. */
+export async function loadLogSetting(): Promise<void> {
+  try {
+    const v = await AsyncStorage.getItem(LOG_SETTING_KEY);
+    logsOn = v !== 'off';
+  } catch {}
+}
+
+/** Turns file logging on or off and saves the setting. */
+export async function setLogsEnabled(on: boolean): Promise<void> {
+  logsOn = on;
+  try {
+    await AsyncStorage.setItem(LOG_SETTING_KEY, on ? 'on' : 'off');
+  } catch {}
+  if (on) {
+    ensureLogFile();
+    log('log', 'logs enabled');
+  }
+}
+
 /** Logs uncaught errors and console errors into the log file. Call once at app start. */
 export function installLogger(): void {
   if (installed) return;
@@ -74,12 +122,35 @@ export function installLogger(): void {
       appendLine(line);
     };
   }
-  ensureLogFile();
-  log('app', 'started', `platform=${Platform.OS}`, `version=${String(Platform.Version)}`, `log=${logPath() ?? 'none'}`);
+  ensureExampleFile();
 }
 
-/** Creates the log file if it is missing, so the app folder shows in the Files app. */
+/** Loads the log setting, makes the example file, and writes the start line when logs are on. */
+export async function startLogging(): Promise<string | null> {
+  await loadLogSetting();
+  ensureExampleFile();
+  if (!logsOn) return null;
+  const path = ensureLogFile();
+  log('app', 'started', `platform=${Platform.OS}`, `version=${String(Platform.Version)}`, `log=${path ?? 'none'}`);
+  return path;
+}
+
+/** Creates the example file if it is missing, so the app folder shows in the Files app. Never throws. */
+export function ensureExampleFile(): string | null {
+  const f = exampleFile();
+  if (!f) return null;
+  try {
+    if (!f.exists) f.create({ intermediates: true });
+    if (f.size === 0) f.write(EXAMPLE_TEXT);
+    return f.uri;
+  } catch {
+    return null;
+  }
+}
+
+/** Creates the log file if it is missing. Returns its path, or null when logs are off or not available. */
 export function ensureLogFile(): string | null {
+  if (!logsOn) return null;
   const f = logFile();
   if (!f) {
     fileError = 'log file is not available';
@@ -106,6 +177,7 @@ export function logPath(): string | null {
 
 /** Reads the log text for the in-app log screen. Falls back to memory. */
 export async function readLog(): Promise<string> {
+  if (!logsOn) return 'Logs are off. Turn on Save log file to start logging.';
   const parts: string[] = [];
   const f = logFile();
   if (f) {
@@ -123,6 +195,8 @@ export async function readLog(): Promise<string> {
 
 /** Opens the system share sheet for the log file. */
 export async function shareLog(): Promise<void> {
+  if (!logsOn) throw new Error('Logs are off. Turn on Save log file first.');
+  ensureLogFile();
   const f = logFile();
   if (!f) throw new Error('The log file is not available here.');
   if (!f.exists) {
