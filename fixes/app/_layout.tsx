@@ -7,13 +7,21 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FontMap } from '@/constants/Typography';
 import { colors } from '@/constants/theme';
-import { installLogger, log } from '@/lib/logger';
+import { ensureLogFile, installLogger, log } from '@/lib/logger';
 
 SplashScreen.preventAutoHideAsync();
 installLogger();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(FontMap);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const path = ensureLogFile();
+      log('app', 'files folder', path ?? 'not available');
+    }, 500);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (loaded || error) {
