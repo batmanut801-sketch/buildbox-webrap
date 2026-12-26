@@ -122,7 +122,9 @@ export default function WrappersScreen() {
           return (
             <Card style={styles.card} tone={toneFor(w.name)}>
               <View testID={`wrapper-card-${w.name}`} style={styles.head}>
-                <View style={styles.avatar}><Text style={styles.avatarText}>{w.name.slice(0, 1).toUpperCase()}</Text></View>
+                <View style={styles.avatar}>
+                  {w.icon ? <Image source={{ uri: w.icon }} style={styles.avatarImg} contentFit="cover" /> : <Text style={styles.avatarText}>{w.name.slice(0, 1).toUpperCase()}</Text>}
+                </View>
                 <View style={styles.headText}>
                   <View style={styles.nameRow}>
                     <Text style={styles.name} numberOfLines={1}>{w.name}</Text>
@@ -164,7 +166,8 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, gap: 14, flexGrow: 1 },
   card: { padding: 16, borderRadius: 24 },
   head: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  avatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarImg: { width: '100%', height: '100%' },
   avatarText: { color: '#fff', fontFamily: Fonts.bold, fontSize: 26 },
   headText: { flex: 1, gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
