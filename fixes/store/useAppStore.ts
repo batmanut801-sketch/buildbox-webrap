@@ -4,6 +4,7 @@ import { createWithEqualityFn } from 'zustand/traditional';
 import { parseRules } from '@/lib/adblock';
 import type { FetchOutcome } from '@/lib/filter-fetch';
 import { readFilterListRules, saveFilterListFile } from '@/lib/filter-files';
+import { fetchSiteIcon } from '@/lib/icon';
 import { log } from '@/lib/logger';
 import { startFreshForEachAccount } from './account';
 import { appStorage, trackLoading, useStorageStatus } from './storage';
@@ -17,6 +18,7 @@ export interface WrapperInput {
   userscriptIds: string[];
   removedElements?: string;
   blockRedirects?: boolean;
+  icon?: string | null;
 }
 
 export interface AppStore {
@@ -26,6 +28,8 @@ export interface AppStore {
   userscripts: Userscript[];
   addWrapper: (input: WrapperInput) => string;
   updateWrapper: (id: string, input: WrapperInput) => void;
+  /** Fetches the site's icon and saves it on the wrapper. Never throws; returns null on failure. */
+  refreshWrapperIcon: (id: string) => Promise<string | null>;
   removeWrapper: (id: string) => void;
   addFilterList: (list: { name: string; url: string | null; rules: string[] }) => string;
   applyFetch: (id: string, outcome: FetchOutcome) => void;
@@ -59,10 +63,23 @@ export const useAppStore = createWithEqualityFn<AppStore>()(
         set((s) => ({
           wrappers: [{ ...input, id, isExample: false, createdAt: new Date().toISOString() }, ...s.wrappers],
         }));
+        if (input.icon === undefined) void get().refreshWrapperIcon(id);
         return id;
       },
       updateWrapper: (id, input) =>
         set((s) => ({ wrappers: s.wrappers.map((w) => (w.id === id ? { ...w, ...input } : w)) })),
+      refreshWrapperIcon: async (id) => {
+        const w = get().wrappers.find((x) => x.id === id);
+        if (!w) return null;
+        try {
+          const icon = await fetchSiteIcon(w.url);
+          set((s) => ({ wrappers: s.wrappers.map((x) => (x.id === id ? { ...x, icon } : x)) }));
+          return icon;
+        } catch (e) {
+          log('icon', 'auto fetch failed', w.url, e);
+          return null;
+        }
+      },
       removeWrapper: (id) =>
         set((s) => {
           const { [id]: _gone, ...builds } = s.builds;
@@ -130,9 +147,11 @@ export const useAppStore = createWithEqualityFn<AppStore>()(
         set((s) => ({ userscripts: [...s.userscripts, ...created] }));
         const existing = replaceId ? get().wrappers.find((w) => w.id === replaceId) : undefined;
         if (existing) {
+          const urlChanged = existing.url !== profile.url;
           set((s) => ({
-            wrappers: s.wrappers.map((w) => (w.id === existing.id ? { ...w, ...input, filterListIds: w.filterListIds } : w)),
+            wrappers: s.wrappers.map((w) => (w.id === existing.id ? { ...w, ...input, filterListIds: w.filterListIds, icon: urlChanged ? undefined : w.icon } : w)),
           }));
+          if (urlChanged || existing.icon === undefined) void get().refreshWrapperIcon(existing.id);
           return existing.id;
         }
         return get().addWrapper(input);
@@ -144,12 +163,14 @@ export const useAppStore = createWithEqualityFn<AppStore>()(
         if (!w) return;
         const created: Userscript[] = profile.userscripts.map((p) => ({ id: uid(), name: p.name, code: p.code, timing: p.timing, enabled: p.enabled }));
         const old = new Set(w.userscriptIds);
+        const urlChanged = w.url !== profile.url;
         set((s) => ({
           userscripts: [...s.userscripts.filter((u) => !old.has(u.id)), ...created],
           wrappers: s.wrappers.map((x) =>
-            x.id === id ? { ...x, name: profile.name, url: profile.url, customRules: profile.rules.join('\n'), userscriptIds: created.map((c) => c.id), removedElements: profile.removedElements.join('\n'), blockRedirects: profile.blockRedirects } : x,
+            x.id === id ? { ...x, name: profile.name, url: profile.url, customRules: profile.rules.join('\n'), userscriptIds: created.map((c) => c.id), removedElements: profile.removedElements.join('\n'), blockRedirects: profile.blockRedirects, icon: urlChanged ? undefined : x.icon } : x,
           ),
         }));
+        if (urlChanged || w.icon === undefined) void get().refreshWrapperIcon(id);
       },
       mergeBuilds: (id, repoKey, runs, etag) =>
         set((s) => {
@@ -170,15 +191,12 @@ export const useAppStore = createWithEqualityFn<AppStore>()(
           { name: 'Hacker News', url: 'https://news.ycombinator.com', rules: '||doubleclick.net^\n||googlesyndication.com^' },
           { name: 'MDN Docs', url: 'https://developer.mozilla.org', rules: '||google-analytics.com^\n##.ad-banner' },
         ].filter((e) => !have.has(e.url));
-        set((s) => ({
-          wrappers: [
-            ...examples.map((e) => ({
-              id: uid(), name: e.name, url: e.url, customRules: e.rules, filterListIds: [], userscriptIds: [],
-              isExample: true, createdAt: new Date().toISOString(),
-            })),
-            ...s.wrappers,
-          ],
+        const created = examples.map((e) => ({
+          id: uid(), name: e.name, url: e.url, customRules: e.rules, filterListIds: [], userscriptIds: [],
+          isExample: true, createdAt: new Date().toISOString(),
         }));
+        set((s) => ({ wrappers: [...created, ...s.wrappers] }));
+        for (const w of created) void get().refreshWrapperIcon(w.id);
       },
       removeExamples: () => set((s) => ({ wrappers: s.wrappers.filter((w) => !w.isExample) })),
     }),
